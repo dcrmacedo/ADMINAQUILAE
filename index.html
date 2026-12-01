@@ -622,6 +622,19 @@
                 font-size: 1.6rem;
             }
         }
+
+        /* Recorte de foto (aprovados / depoimentos): arrastar + zoom */
+        .crop-wrap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+        .crop-box {
+            width: 220px; height: 220px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+            border: 4px solid #C08030; background: #f3ead7; position: relative;
+            display: flex; align-items: center; justify-content: center; color: #C08030; font-size: 3rem;
+            cursor: grab; touch-action: none; user-select: none;
+        }
+        .crop-box:active { cursor: grabbing; }
+        .crop-box img { position: absolute; left: 0; top: 0; max-width: none; display: none; pointer-events: none; }
+        .crop-tools { flex: 1; min-width: 170px; font-size: 0.85rem; color: #666; }
+        .crop-tools .crop-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     </style>
 </head>
 
@@ -860,14 +873,17 @@
                         <button class="tab-btn active" onclick="switchContentTab('atualidades')" id="tab-atualidades">
                             <i class="fas fa-newspaper"></i> Atualidades
                         </button>
-                        <button class="tab-btn" onclick="switchContentTab('noticias')" id="tab-noticias">
-                            <i class="fas fa-rss"></i> Notícias
+                        <button class="tab-btn" onclick="switchContentTab('blog')" id="tab-blog">
+                            <i class="fas fa-rss"></i> Blog e Notícias
                         </button>
                         <button class="tab-btn" onclick="switchContentTab('reforco')" id="tab-reforco">
                             <i class="fas fa-pencil-alt"></i> Reforço Escolar
                         </button>
-                        <button class="tab-btn" onclick="switchContentTab('recomendados')" id="tab-recomendados">
-                            <i class="fas fa-star"></i> Recomendados
+                        <button class="tab-btn" onclick="switchContentTab('depoimentos')" id="tab-depoimentos">
+                            <i class="fas fa-comment-dots"></i> Depoimentos
+                        </button>
+                        <button class="tab-btn" onclick="switchContentTab('aprovados')" id="tab-aprovados">
+                            <i class="fas fa-user-graduate"></i> Aprovados
                         </button>
                         <button class="tab-btn" onclick="switchContentTab('ticker')" id="tab-ticker">
                             <i class="fas fa-bullhorn"></i> Faixa Azul
@@ -905,13 +921,13 @@
                     </div>
                 </div>
 
-                <!-- ===== NOTÍCIAS ===== -->
-                <div id="contentPanel-noticias" class="content-panel" style="display:none">
+                <!-- ===== BLOG E NOTÍCIAS (Notícias + Recomendados) ===== -->
+                <div id="contentPanel-blog" class="content-panel" style="display:none">
                     <div class="card">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
                             <div>
-                                <h3 class="text-xl font-bold">Notícias</h3>
-                                <p class="text-gray-500" style="font-size:0.85rem;margin-top:4px;">Gerencie as notícias exibidas na seção "Nossos serviços / Notícias" da página inicial.</p>
+                                <h3 class="text-xl font-bold">Notícias <span class="text-gray-500" style="font-size:0.8rem;font-weight:400;">(cartões com foto)</span></h3>
+                                <p class="text-gray-500" style="font-size:0.85rem;margin-top:4px;">Cartões com foto, data e título exibidos na seção "Blog e Notícias" da página inicial (as 4 mais recentes aparecem).</p>
                             </div>
                             <button class="btn btn-success" onclick="openNoticiaModal()">
                                 <i class="fas fa-plus"></i> Nova Notícia
@@ -928,6 +944,32 @@
                                 </tr>
                             </thead>
                             <tbody id="noticiasTableBody">
+                                <tr><td colspan="5" class="text-center text-gray-500">Carregando...</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+
+                    <div class="card" style="margin-top:20px">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                            <div>
+                                <h3 class="text-xl font-bold">Recomendados <span class="text-gray-500" style="font-size:0.8rem;font-weight:400;">(lista ao lado das notícias)</span></h3>
+                                <p class="text-gray-500" style="font-size:0.85rem;margin-top:4px;">Itens exibidos em lista, à direita dos cartões de notícias, na seção "Blog e Notícias" da página inicial (os 5 mais recentes aparecem).</p>
+                            </div>
+                            <button class="btn btn-success" onclick="openRecomendadoModal()">
+                                <i class="fas fa-plus"></i> Novo Recomendado
+                            </button>
+                        </div>
+                        <div class="table-wrapper"><table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Título</th>
+                                    <th>Subtítulo</th>
+                                    <th>Categoria</th>
+                                    <th>Link</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recomendadosTableBody">
                                 <tr><td colspan="5" class="text-center text-gray-500">Carregando...</td></tr>
                             </tbody>
                         </table></div>
@@ -961,30 +1003,63 @@
                     </div>
                 </div>
 
-                <!-- ===== RECOMENDADOS ===== -->
-                <div id="contentPanel-recomendados" class="content-panel" style="display:none">
+                <!-- ===== DEPOIMENTOS ===== -->
+                <div id="contentPanel-depoimentos" class="content-panel" style="display:none">
                     <div class="card">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
                             <div>
-                                <h3 class="text-xl font-bold">Recomendados</h3>
-                                <p class="text-gray-500" style="font-size:0.85rem;margin-top:4px;">Gerencie os cards da seção "Recomendados" exibidos na página inicial.</p>
+                                <h3 class="text-xl font-bold">Depoimentos de Alunos</h3>
+                                <p class="text-gray-500" style="font-size:0.85rem;margin-top:4px;">Aparecem na seção "O que dizem nossos alunos" da página inicial. Publique apenas depoimentos e fotos autorizados pelo aluno ou responsável.</p>
                             </div>
-                            <button class="btn btn-success" onclick="openRecomendadoModal()">
-                                <i class="fas fa-plus"></i> Novo Recomendado
+                            <button class="btn btn-success" onclick="openDepoimentoModal()">
+                                <i class="fas fa-plus"></i> Novo Depoimento
                             </button>
                         </div>
                         <div class="table-wrapper"><table class="table">
                             <thead>
                                 <tr>
-                                    <th>Título</th>
-                                    <th>Subtítulo</th>
-                                    <th>Categoria</th>
-                                    <th>Link</th>
+                                    <th style="width:60px">Foto</th>
+                                    <th>Nome</th>
+                                    <th>Função / Turma</th>
+                                    <th>Depoimento</th>
+                                    <th>Nota</th>
+                                    <th>Ordem</th>
                                     <th>Ações</th>
                                 </tr>
                             </thead>
-                            <tbody id="recomendadosTableBody">
-                                <tr><td colspan="5" class="text-center text-gray-500">Carregando...</td></tr>
+                            <tbody id="depoimentosTableBody">
+                                <tr><td colspan="7" class="text-center text-gray-500">Carregando...</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                </div>
+
+                <!-- ===== APROVADOS (CARROSSEL) ===== -->
+                <div id="contentPanel-aprovados" class="content-panel" style="display:none">
+                    <div class="card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                            <div>
+                                <h3 class="text-xl font-bold">Aprovados</h3>
+                                <p class="text-gray-500" style="font-size:0.85rem;margin-top:4px;">Cartões do carrossel "Nossos Aprovados" da página inicial. Publique apenas com autorização do aluno ou responsável.</p>
+                            </div>
+                            <button class="btn btn-success" onclick="openAprovadoModal()">
+                                <i class="fas fa-plus"></i> Novo Aprovado
+                            </button>
+                        </div>
+                        <div class="table-wrapper"><table class="table">
+                            <thead>
+                                <tr>
+                                    <th style="width:60px">Foto</th>
+                                    <th>Nome</th>
+                                    <th>Curso</th>
+                                    <th>Instituição</th>
+                                    <th>Ano</th>
+                                    <th>Ordem</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="aprovadosTableBody">
+                                <tr><td colspan="7" class="text-center text-gray-500">Carregando...</td></tr>
                             </tbody>
                         </table></div>
                     </div>
@@ -1327,6 +1402,152 @@
         </div>
     </div>
 
+    <!-- ===== MODAL: DEPOIMENTO ===== -->
+    <div id="depoimentoModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-2xl font-bold mb-4" id="depoimentoModalTitle">Adicionar Depoimento</h2>
+            <input type="hidden" id="depoimentoId">
+
+            <div class="form-group">
+                <label for="depoimentoNome">Nome</label>
+                <input type="text" id="depoimentoNome" placeholder="Ex: Maria Souza">
+            </div>
+
+            <div class="form-group">
+                <label for="depoimentoFuncao">Função / Turma</label>
+                <input type="text" id="depoimentoFuncao" placeholder="Ex: Aluna do 3º ano · Mãe de aluno">
+            </div>
+
+            <div class="form-group">
+                <label for="depoimentoTexto">Depoimento</label>
+                <textarea id="depoimentoTexto" rows="5" placeholder="O que o aluno ou responsável disse sobre o instituto..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="depoimentoNota">Nota (estrelas)</label>
+                <select id="depoimentoNota">
+                    <option value="5">5 estrelas</option>
+                    <option value="4">4 estrelas</option>
+                    <option value="3">3 estrelas</option>
+                    <option value="2">2 estrelas</option>
+                    <option value="1">1 estrela</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="depoimentoFotoFile">Foto (opcional)</label>
+                <input type="file" id="depoimentoFotoFile" accept="image/*" onchange="cropArquivo('depoimento', this)">
+                <small class="text-gray-500">Até 5 MB. Se não enviar, será usado um ícone padrão.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="depoimentoFotoUrl">Ou cole a URL da foto</label>
+                <input type="url" id="depoimentoFotoUrl" placeholder="https://..." oninput="cropUrl('depoimento')">
+            </div>
+
+            <div class="form-group">
+                <label>Enquadramento da foto</label>
+                <div class="crop-wrap">
+                    <div class="crop-box" id="depoimentoCropBox"
+                         onpointerdown="cropDown('depoimento', event)" onpointermove="cropMove('depoimento', event)"
+                         onpointerup="cropUp('depoimento', event)" onpointercancel="cropUp('depoimento', event)"
+                         onwheel="cropWheel('depoimento', event)">
+                        <img id="depoimentoCropImg" alt="" draggable="false">
+                        <i class="fas fa-user" id="depoimentoCropIcon"></i>
+                    </div>
+                    <div class="crop-tools">
+                        <p><strong>Arraste a foto</strong> para posicionar e use a roda do mouse (ou os botões) para aproximar. O círculo é exatamente o que aparece no site.</p>
+                        <div class="crop-btns">
+                            <button type="button" class="btn" onclick="cropZoomBtn('depoimento', 1/1.2)" style="background-color:#6c757d;color:white;" title="Afastar"><i class="fas fa-search-minus"></i></button>
+                            <button type="button" class="btn" onclick="cropZoomBtn('depoimento', 1.2)" style="background-color:#6c757d;color:white;" title="Aproximar"><i class="fas fa-search-plus"></i></button>
+                            <button type="button" class="btn" onclick="cropReset('depoimento')" style="background-color:#6c757d;color:white;"><i class="fas fa-crosshairs"></i> Ajustar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="depoimentoOrdem">Ordem de exibição</label>
+                <input type="number" id="depoimentoOrdem" min="1" value="1">
+            </div>
+
+            <div class="flex gap-2">
+                <button class="btn btn-success" onclick="saveDepoimento()"><i class="fas fa-save"></i> Salvar</button>
+                <button class="btn" onclick="closeDepoimentoModal()" style="background-color:#6c757d;color:white;"><i class="fas fa-times"></i> Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: APROVADO ===== -->
+    <div id="aprovadoModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-2xl font-bold mb-4" id="aprovadoModalTitle">Adicionar Aprovado</h2>
+            <input type="hidden" id="aprovadoId">
+
+            <div class="form-group">
+                <label for="aprovadoNome">Nome</label>
+                <input type="text" id="aprovadoNome" placeholder="Ex: João Pereira">
+            </div>
+
+            <div class="form-group">
+                <label for="aprovadoCurso">Curso</label>
+                <input type="text" id="aprovadoCurso" placeholder="Ex: Medicina">
+            </div>
+
+            <div class="form-group">
+                <label for="aprovadoInstituicao">Instituição</label>
+                <input type="text" id="aprovadoInstituicao" placeholder="Ex: UFPA">
+            </div>
+
+            <div class="form-group">
+                <label for="aprovadoAno">Ano</label>
+                <input type="text" id="aprovadoAno" placeholder="Ex: 2026">
+            </div>
+
+            <div class="form-group">
+                <label for="aprovadoFotoFile">Foto (opcional)</label>
+                <input type="file" id="aprovadoFotoFile" accept="image/*" onchange="cropArquivo('aprovado', this)">
+                <small class="text-gray-500">Até 5 MB. Se não enviar, será usado um ícone padrão.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="aprovadoFotoUrl">Ou cole a URL da foto</label>
+                <input type="url" id="aprovadoFotoUrl" placeholder="https://..." oninput="cropUrl('aprovado')">
+            </div>
+
+            <div class="form-group">
+                <label>Enquadramento da foto</label>
+                <div class="crop-wrap">
+                    <div class="crop-box" id="aprovadoCropBox"
+                         onpointerdown="cropDown('aprovado', event)" onpointermove="cropMove('aprovado', event)"
+                         onpointerup="cropUp('aprovado', event)" onpointercancel="cropUp('aprovado', event)"
+                         onwheel="cropWheel('aprovado', event)">
+                        <img id="aprovadoCropImg" alt="" draggable="false">
+                        <i class="fas fa-user-graduate" id="aprovadoCropIcon"></i>
+                    </div>
+                    <div class="crop-tools">
+                        <p><strong>Arraste a foto</strong> para posicionar e use a roda do mouse (ou os botões) para aproximar. O círculo é exatamente o que aparece no site.</p>
+                        <div class="crop-btns">
+                            <button type="button" class="btn" onclick="cropZoomBtn('aprovado', 1/1.2)" style="background-color:#6c757d;color:white;" title="Afastar"><i class="fas fa-search-minus"></i></button>
+                            <button type="button" class="btn" onclick="cropZoomBtn('aprovado', 1.2)" style="background-color:#6c757d;color:white;" title="Aproximar"><i class="fas fa-search-plus"></i></button>
+                            <button type="button" class="btn" onclick="cropReset('aprovado')" style="background-color:#6c757d;color:white;"><i class="fas fa-crosshairs"></i> Ajustar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="aprovadoOrdem">Ordem de exibição</label>
+                <input type="number" id="aprovadoOrdem" min="1" value="1">
+            </div>
+
+            <div class="flex gap-2">
+                <button class="btn btn-success" onclick="saveAprovado()"><i class="fas fa-save"></i> Salvar</button>
+                <button class="btn" onclick="closeAprovadoModal()" style="background-color:#6c757d;color:white;"><i class="fas fa-times"></i> Cancelar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== MODAL: TICKER (FAIXA AZUL) ===== -->
     <div id="tickerModal" class="modal">
         <div class="modal-content">
@@ -1636,6 +1857,11 @@
             <div class="form-group">
                 <label for="professorWhatsapp">WhatsApp</label>
                 <input type="text" id="professorWhatsapp" placeholder="5511999999999">
+            </div>
+
+            <div class="form-group">
+                <label for="professorResumo">Resumo</label>
+                <textarea id="professorResumo" rows="4" maxlength="300" placeholder="Breve apresentação do professor (aparece ao passar o mouse sobre a foto no site)"></textarea>
             </div>
 
             <div class="form-group">
@@ -2153,6 +2379,16 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
             
             document.getElementById('contentPanel-' + tabName).style.display = 'block';
             document.getElementById('tab-' + tabName).classList.add('active');
+
+            // Carrega a lista da aba ao abrir (a Faixa Azul nunca era carregada antes)
+            const loaders = {
+                reforco: loadReforco,
+                blog: () => { loadNoticias(); loadRecomendados(); },
+                depoimentos: loadDepoimentos,
+                aprovados: loadAprovados,
+                ticker: loadTicker
+            };
+            if (loaders[tabName]) loaders[tabName]();
         }
 
         async function loadStatistics() {
@@ -2353,7 +2589,6 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
                 const { data, error } = await supabaseClient
                     .from('noticias')
                     .select('*')
-                    .eq('user_id', currentUser.id)
                     .order('created_at', { ascending: false });
 
                 if (error) throw error;
@@ -2361,9 +2596,9 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
                     tbody.innerHTML = '<tr><td colspan="5" class="text-center text-gray-500">Nenhuma notícia cadastrada</td></tr>';
                     return;
                 }
-                tbody.innerHTML = data.map(item => `
+                tbody.innerHTML = data.map((item, i) => `
                     <tr>
-                        <td><strong>${item.titulo || '-'}</strong></td>
+                        <td><strong>${item.titulo || '-'}</strong>${i < 4 ? ' <span style="background:#d4edda;color:#155724;padding:1px 6px;border-radius:4px;font-size:0.7rem;font-weight:600">NO SITE</span>' : ''}</td>
                         <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item.resumo || '-'}</td>
                         <td><span style="background:#cce5ff;color:#004085;padding:2px 8px;border-radius:4px;font-size:0.8rem">${item.categoria || '-'}</span></td>
                         <td style="max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
@@ -2463,7 +2698,6 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
                 const { data, error } = await supabaseClient
                     .from('recomendados')
                     .select('*')
-                    .eq('user_id', currentUser.id)
                     .order('created_at', { ascending: false });
 
                 if (error) throw error;
@@ -2471,9 +2705,9 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
                     tbody.innerHTML = '<tr><td colspan="5" class="text-center text-gray-500">Nenhum recomendado cadastrado</td></tr>';
                     return;
                 }
-                tbody.innerHTML = data.map(item => `
+                tbody.innerHTML = data.map((item, i) => `
                     <tr>
-                        <td><strong>${item.titulo || '-'}</strong></td>
+                        <td><strong>${item.titulo || '-'}</strong>${i < 5 ? ' <span style="background:#d4edda;color:#155724;padding:1px 6px;border-radius:4px;font-size:0.7rem;font-weight:600">NO SITE</span>' : ''}</td>
                         <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item.subtitulo || '-'}</td>
                         <td><span style="background:#cce5ff;color:#004085;padding:2px 8px;border-radius:4px;font-size:0.8rem">${item.categoria || '-'}</span></td>
                         <td style="max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
@@ -3002,6 +3236,7 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
             document.getElementById('professorDepartment').value = '';
             document.getElementById('professorInstagram').value = '';
             document.getElementById('professorWhatsapp').value = '';
+            document.getElementById('professorResumo').value = '';
             document.getElementById('professorImageName').textContent = '';
             currentProfessorImageFile = null;
             document.getElementById('professorImage').value = '';
@@ -3030,6 +3265,7 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
                 document.getElementById('professorDepartment').value = data.department || '';
                 document.getElementById('professorInstagram').value = data.instagram || '';
                 document.getElementById('professorWhatsapp').value = data.whatsapp || '';
+                document.getElementById('professorResumo').value = data.resumo || '';
                 document.getElementById('professorImageName').textContent = data.image_url ? 'Imagem atual: ' + (data.name || 'Sem nome') : '';
                 currentProfessorImageFile = null;
                 document.getElementById('professorImage').value = '';
@@ -3046,6 +3282,7 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
             const department = document.getElementById('professorDepartment').value;
             const instagram = document.getElementById('professorInstagram').value;
             const whatsapp = document.getElementById('professorWhatsapp').value;
+            const resumo = document.getElementById('professorResumo').value.trim();
 
             if (!name) {
                 showAlert('mainAlert', 'Por favor, preencha o nome do professor', 'error');
@@ -3077,7 +3314,8 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
                     subject: subject || null,
                     department: department || null,
                     instagram: instagram || null,
-                    whatsapp: whatsapp || null
+                    whatsapp: whatsapp || null,
+                    resumo: resumo || null
                 };
 
                 if (imageUrl) {
@@ -4154,6 +4392,431 @@ Com dedicação e planejamento, você pode alcançar sua meta..."></textarea>
                 showAlert('mainAlert','Membro removido!','success');
                 loadEquipe();
             } catch(e) { showAlert('mainAlert','Erro: '+e.message,'error'); }
+        }
+
+        // ========== PROVA SOCIAL: DEPOIMENTOS / APROVADOS ==========
+        // Escapa texto vindo do banco antes de colocar em innerHTML
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Miniatura da tabela
+        function miniFoto(reg, icone) {
+            const url = reg && reg.foto_url;
+            return url
+                ? `<img src="${esc(url)}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">`
+                : `<i class="fas ${icone}" style="font-size:1.6rem;color:#ccc;"></i>`;
+        }
+
+        // ---------- RECORTE DA FOTO (arrastar + zoom; salva já recortada) ----------
+        const cropState = {};
+
+        function cropEls(pfx) {
+            return {
+                box: document.getElementById(pfx + 'CropBox'),
+                img: document.getElementById(pfx + 'CropImg'),
+                icon: document.getElementById(pfx + 'CropIcon'),
+            };
+        }
+
+        function cropRender(pfx) {
+            const st = cropState[pfx];
+            if (!st || !st.ok) return;
+            const { img } = cropEls(pfx);
+            const w = st.nw * st.scale, h = st.nh * st.scale;
+            st.x = Math.min(0, Math.max(st.size - w, st.x)); // a foto sempre cobre o círculo
+            st.y = Math.min(0, Math.max(st.size - h, st.y));
+            img.style.width = w + 'px';
+            img.style.height = h + 'px';
+            img.style.transform = `translate(${st.x}px, ${st.y}px)`;
+        }
+
+        function cropCentralizar(pfx) {
+            const st = cropState[pfx];
+            st.scale = st.min;
+            st.x = (st.size - st.nw * st.scale) / 2;
+            st.y = (st.size - st.nh * st.scale) / 2;
+            cropRender(pfx);
+        }
+
+        // Carrega a foto no círculo. fromFile=true: arquivo novo (sempre será recortado e enviado)
+        function cropCarregar(pfx, src, fromFile) {
+            const { box, img, icon } = cropEls(pfx);
+            const antigo = cropState[pfx];
+            if (antigo && antigo.obj) URL.revokeObjectURL(antigo.obj);
+            const st = cropState[pfx] = { ok: false, fromFile, dirty: fromFile, semCors: false, obj: fromFile ? src : null, drag: null };
+
+            img.onload = () => {
+                st.nw = img.naturalWidth; st.nh = img.naturalHeight;
+                st.size = box.clientWidth || 212;
+                st.min = Math.max(st.size / st.nw, st.size / st.nh); // "cobrir" o círculo
+                st.ok = true;
+                img.style.display = 'block';
+                icon.style.display = 'none';
+                cropCentralizar(pfx);
+            };
+            img.onerror = () => {
+                if (!fromFile && img.crossOrigin) {
+                    // O site de origem não libera CORS: mostra a foto, mas não dá para recortar
+                    st.semCors = true;
+                    img.removeAttribute('crossorigin');
+                    img.src = src;
+                    return;
+                }
+                cropLimpar(pfx);
+            };
+            img.removeAttribute('crossorigin');
+            if (!fromFile) img.crossOrigin = 'anonymous';
+            img.src = src;
+        }
+
+        function cropLimpar(pfx) {
+            const { img, icon } = cropEls(pfx);
+            const st = cropState[pfx];
+            if (st && st.obj) URL.revokeObjectURL(st.obj);
+            cropState[pfx] = { ok: false, dirty: false };
+            img.onload = img.onerror = null;
+            img.removeAttribute('src');
+            img.style.display = 'none';
+            icon.style.display = '';
+        }
+
+        // Ao abrir o modal: url vazia = sem foto
+        function cropIniciar(pfx, url) {
+            cropLimpar(pfx);
+            if (url) cropCarregar(pfx, url, false);
+        }
+
+        function cropArquivo(pfx, input) {
+            const arquivo = input.files[0];
+            if (!arquivo) return;
+            if (!arquivo.type.startsWith('image/')) { alert('Selecione um arquivo de imagem válido.'); input.value = ''; return; }
+            if (arquivo.size > 5 * 1024 * 1024) { alert('A imagem deve ter no máximo 5 MB.'); input.value = ''; return; }
+            cropCarregar(pfx, URL.createObjectURL(arquivo), true);
+        }
+
+        const cropUrlTimers = {};
+        function cropUrl(pfx) {
+            clearTimeout(cropUrlTimers[pfx]);
+            cropUrlTimers[pfx] = setTimeout(() => {
+                const url = document.getElementById(pfx + 'FotoUrl').value.trim();
+                document.getElementById(pfx + 'FotoFile').value = '';
+                cropIniciar(pfx, url);
+            }, 500);
+        }
+
+        // Arrastar
+        function cropDown(pfx, e) {
+            const st = cropState[pfx];
+            if (!st || !st.ok) return;
+            st.drag = { px: e.clientX, py: e.clientY, x: st.x, y: st.y };
+            e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        function cropMove(pfx, e) {
+            const st = cropState[pfx];
+            if (!st || !st.drag) return;
+            st.x = st.drag.x + (e.clientX - st.drag.px);
+            st.y = st.drag.y + (e.clientY - st.drag.py);
+            st.dirty = true;
+            cropRender(pfx);
+        }
+        function cropUp(pfx) {
+            const st = cropState[pfx];
+            if (st) st.drag = null;
+        }
+
+        // Zoom em torno de um ponto (cx, cy) do círculo
+        function cropZoomEm(pfx, fator, cx, cy) {
+            const st = cropState[pfx];
+            if (!st || !st.ok) return;
+            const novo = Math.max(st.min, Math.min(st.min * 4, st.scale * fator));
+            const f = novo / st.scale;
+            st.x = cx - (cx - st.x) * f;
+            st.y = cy - (cy - st.y) * f;
+            st.scale = novo;
+            st.dirty = true;
+            cropRender(pfx);
+        }
+        function cropWheel(pfx, e) {
+            const st = cropState[pfx];
+            if (!st || !st.ok) return;
+            e.preventDefault();
+            const r = cropEls(pfx).box.getBoundingClientRect();
+            cropZoomEm(pfx, e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
+        }
+        function cropZoomBtn(pfx, fator) {
+            const st = cropState[pfx];
+            if (st && st.ok) cropZoomEm(pfx, fator, st.size / 2, st.size / 2);
+        }
+        function cropReset(pfx) {
+            const st = cropState[pfx];
+            if (!st || !st.ok) return;
+            cropCentralizar(pfx);
+            st.dirty = st.fromFile; // foto de URL sem ajuste: mantém o link original
+        }
+
+        // Gera o recorte (quadrado) exatamente como está no círculo
+        function cropExportar(pfx) {
+            return new Promise((resolve, reject) => {
+                const st = cropState[pfx];
+                const { img } = cropEls(pfx);
+                const SAIDA = 500;
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = SAIDA;
+                const lado = st.size / st.scale;
+                canvas.getContext('2d').drawImage(img, -st.x / st.scale, -st.y / st.scale, lado, lado, 0, 0, SAIDA, SAIDA);
+                canvas.toBlob(b => b ? resolve(b) : reject(new Error('Falha ao gerar a imagem')), 'image/jpeg', 0.9);
+            });
+        }
+
+        async function uploadBlob(blob, pasta) {
+            const caminho = `${pasta}/${currentUser.id}/${Date.now()}.jpg`;
+            const { error } = await supabaseClient.storage.from('professor_images').upload(caminho, blob, { contentType: 'image/jpeg' });
+            if (error) throw error;
+            return supabaseClient.storage.from('professor_images').getPublicUrl(caminho).data.publicUrl;
+        }
+
+        // Devolve a URL final da foto: recortada e enviada (se mexeu/enviou arquivo) ou a URL colada
+        async function cropSalvar(pfx, pasta) {
+            const st = cropState[pfx];
+            if (st && st.ok && st.dirty) {
+                showAlert('mainAlert', 'Enviando foto...', 'info');
+                let blob;
+                try {
+                    blob = await cropExportar(pfx);
+                } catch (e) {
+                    throw new Error('Não foi possível recortar essa imagem (o site de origem não permite). Baixe a foto e envie o arquivo pelo botão acima.');
+                }
+                return await uploadBlob(blob, pasta);
+            }
+            return document.getElementById(pfx + 'FotoUrl').value.trim();
+        }
+
+        // ---------- DEPOIMENTOS ----------
+        async function loadDepoimentos() {
+            const tbody = document.getElementById('depoimentosTableBody');
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-gray-500">Carregando...</td></tr>';
+            try {
+                const { data, error } = await supabaseClient
+                    .from('depoimentos').select('*')
+                    .eq('user_id', currentUser.id)
+                    .order('ordem', { ascending: true });
+                if (error) throw error;
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-gray-500">Nenhum depoimento cadastrado</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = data.map(d => `
+                    <tr>
+                        <td>${miniFoto(d, 'fa-user-circle')}</td>
+                        <td><strong>${esc(d.nome)}</strong></td>
+                        <td>${esc(d.funcao) || '-'}</td>
+                        <td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.texto)}</td>
+                        <td style="color:#f59e0b;white-space:nowrap">${'★'.repeat(Math.max(1, Math.min(5, parseInt(d.nota) || 5)))}</td>
+                        <td>${esc(d.ordem) || '-'}</td>
+                        <td>
+                            <button class="btn btn-warning text-sm" onclick="editDepoimento(${d.id})"><i class="fas fa-edit"></i> Editar</button>
+                            <button class="btn btn-danger text-sm" onclick="deleteDepoimento(${d.id})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-red-500">Erro: ${esc(e.message)}</td></tr>`;
+            }
+        }
+
+        function openDepoimentoModal() {
+            document.getElementById('depoimentoModalTitle').textContent = 'Adicionar Depoimento';
+            document.getElementById('depoimentoId').value = '';
+            document.getElementById('depoimentoNome').value = '';
+            document.getElementById('depoimentoFuncao').value = '';
+            document.getElementById('depoimentoTexto').value = '';
+            document.getElementById('depoimentoNota').value = '5';
+            document.getElementById('depoimentoFotoFile').value = '';
+            document.getElementById('depoimentoFotoUrl').value = '';
+            document.getElementById('depoimentoOrdem').value = '1';
+            cropIniciar('depoimento', '');
+            document.getElementById('depoimentoModal').classList.add('show');
+        }
+
+        function closeDepoimentoModal() {
+            document.getElementById('depoimentoModal').classList.remove('show');
+        }
+
+        async function editDepoimento(id) {
+            try {
+                const { data, error } = await supabaseClient.from('depoimentos').select('*').eq('id', id).single();
+                if (error) throw error;
+                document.getElementById('depoimentoModalTitle').textContent = 'Editar Depoimento';
+                document.getElementById('depoimentoId').value = data.id;
+                document.getElementById('depoimentoNome').value = data.nome || '';
+                document.getElementById('depoimentoFuncao').value = data.funcao || '';
+                document.getElementById('depoimentoTexto').value = data.texto || '';
+                document.getElementById('depoimentoNota').value = String(data.nota || 5);
+                document.getElementById('depoimentoFotoFile').value = '';
+                document.getElementById('depoimentoFotoUrl').value = data.foto_url || '';
+                document.getElementById('depoimentoOrdem').value = data.ordem || 1;
+                cropIniciar('depoimento', data.foto_url);
+                document.getElementById('depoimentoModal').classList.add('show');
+            } catch (e) {
+                showAlert('mainAlert', 'Erro ao carregar depoimento: ' + e.message, 'error');
+            }
+        }
+
+        async function saveDepoimento() {
+            const id = document.getElementById('depoimentoId').value;
+            const nome = document.getElementById('depoimentoNome').value.trim();
+            const texto = document.getElementById('depoimentoTexto').value.trim();
+            if (!nome || !texto) { showAlert('mainAlert', 'Nome e depoimento são obrigatórios.', 'error'); return; }
+            try {
+                const fotoUrl = await cropSalvar('depoimento', 'depoimentos');
+                const payload = {
+                    user_id: currentUser.id,
+                    nome,
+                    funcao: document.getElementById('depoimentoFuncao').value.trim(),
+                    texto,
+                    nota: parseInt(document.getElementById('depoimentoNota').value) || 5,
+                    foto_url: fotoUrl || null,
+                    ordem: parseInt(document.getElementById('depoimentoOrdem').value) || 1,
+                };
+                let error;
+                if (id) {
+                    ({ error } = await supabaseClient.from('depoimentos').update(payload).eq('id', id));
+                } else {
+                    ({ error } = await supabaseClient.from('depoimentos').insert([payload]));
+                }
+                if (error) throw error;
+                showAlert('mainAlert', 'Depoimento salvo com sucesso!', 'success');
+                closeDepoimentoModal();
+                loadDepoimentos();
+            } catch (e) {
+                showAlert('mainAlert', 'Erro ao salvar: ' + e.message, 'error');
+            }
+        }
+
+        async function deleteDepoimento(id) {
+            if (!confirm('Deletar este depoimento?')) return;
+            try {
+                const { error } = await supabaseClient.from('depoimentos').delete().eq('id', id);
+                if (error) throw error;
+                showAlert('mainAlert', 'Depoimento deletado!', 'success');
+                loadDepoimentos();
+            } catch (e) {
+                showAlert('mainAlert', 'Erro: ' + e.message, 'error');
+            }
+        }
+
+        // ---------- APROVADOS (carrossel) ----------
+        async function loadAprovados() {
+            const tbody = document.getElementById('aprovadosTableBody');
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-gray-500">Carregando...</td></tr>';
+            try {
+                const { data, error } = await supabaseClient
+                    .from('aprovados').select('*')
+                    .eq('user_id', currentUser.id)
+                    .order('ordem', { ascending: true });
+                if (error) throw error;
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-gray-500">Nenhum aprovado cadastrado</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = data.map(a => `
+                    <tr>
+                        <td>${miniFoto(a, 'fa-user-graduate')}</td>
+                        <td><strong>${esc(a.nome)}</strong></td>
+                        <td>${esc(a.curso) || '-'}</td>
+                        <td>${esc(a.instituicao) || '-'}</td>
+                        <td>${esc(a.ano) || '-'}</td>
+                        <td>${esc(a.ordem) || '-'}</td>
+                        <td>
+                            <button class="btn btn-warning text-sm" onclick="editAprovado(${a.id})"><i class="fas fa-edit"></i> Editar</button>
+                            <button class="btn btn-danger text-sm" onclick="deleteAprovado(${a.id})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-red-500">Erro: ${esc(e.message)}</td></tr>`;
+            }
+        }
+
+        function openAprovadoModal() {
+            document.getElementById('aprovadoModalTitle').textContent = 'Adicionar Aprovado';
+            document.getElementById('aprovadoId').value = '';
+            document.getElementById('aprovadoNome').value = '';
+            document.getElementById('aprovadoCurso').value = '';
+            document.getElementById('aprovadoInstituicao').value = '';
+            document.getElementById('aprovadoAno').value = '';
+            document.getElementById('aprovadoFotoFile').value = '';
+            document.getElementById('aprovadoFotoUrl').value = '';
+            document.getElementById('aprovadoOrdem').value = '1';
+            cropIniciar('aprovado', '');
+            document.getElementById('aprovadoModal').classList.add('show');
+        }
+
+        function closeAprovadoModal() {
+            document.getElementById('aprovadoModal').classList.remove('show');
+        }
+
+        async function editAprovado(id) {
+            try {
+                const { data, error } = await supabaseClient.from('aprovados').select('*').eq('id', id).single();
+                if (error) throw error;
+                document.getElementById('aprovadoModalTitle').textContent = 'Editar Aprovado';
+                document.getElementById('aprovadoId').value = data.id;
+                document.getElementById('aprovadoNome').value = data.nome || '';
+                document.getElementById('aprovadoCurso').value = data.curso || '';
+                document.getElementById('aprovadoInstituicao').value = data.instituicao || '';
+                document.getElementById('aprovadoAno').value = data.ano || '';
+                document.getElementById('aprovadoFotoFile').value = '';
+                document.getElementById('aprovadoFotoUrl').value = data.foto_url || '';
+                document.getElementById('aprovadoOrdem').value = data.ordem || 1;
+                cropIniciar('aprovado', data.foto_url);
+                document.getElementById('aprovadoModal').classList.add('show');
+            } catch (e) {
+                showAlert('mainAlert', 'Erro ao carregar aprovado: ' + e.message, 'error');
+            }
+        }
+
+        async function saveAprovado() {
+            const id = document.getElementById('aprovadoId').value;
+            const nome = document.getElementById('aprovadoNome').value.trim();
+            if (!nome) { showAlert('mainAlert', 'O nome é obrigatório.', 'error'); return; }
+            try {
+                const fotoUrl = await cropSalvar('aprovado', 'aprovados');
+                const payload = {
+                    user_id: currentUser.id,
+                    nome,
+                    curso: document.getElementById('aprovadoCurso').value.trim(),
+                    instituicao: document.getElementById('aprovadoInstituicao').value.trim(),
+                    ano: document.getElementById('aprovadoAno').value.trim(),
+                    foto_url: fotoUrl || null,
+                    ordem: parseInt(document.getElementById('aprovadoOrdem').value) || 1,
+                };
+                let error;
+                if (id) {
+                    ({ error } = await supabaseClient.from('aprovados').update(payload).eq('id', id));
+                } else {
+                    ({ error } = await supabaseClient.from('aprovados').insert([payload]));
+                }
+                if (error) throw error;
+                showAlert('mainAlert', 'Aprovado salvo com sucesso!', 'success');
+                closeAprovadoModal();
+                loadAprovados();
+            } catch (e) {
+                showAlert('mainAlert', 'Erro ao salvar: ' + e.message, 'error');
+            }
+        }
+
+        async function deleteAprovado(id) {
+            if (!confirm('Deletar este aprovado?')) return;
+            try {
+                const { error } = await supabaseClient.from('aprovados').delete().eq('id', id);
+                if (error) throw error;
+                showAlert('mainAlert', 'Aprovado deletado!', 'success');
+                loadAprovados();
+            } catch (e) {
+                showAlert('mainAlert', 'Erro: ' + e.message, 'error');
+            }
         }
 
         // ========== UTILITÁRIOS ==========
